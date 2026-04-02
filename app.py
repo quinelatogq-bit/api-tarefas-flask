@@ -1,26 +1,16 @@
 from flask import Flask, jsonify, request
-import json
-import os
+from routes.auth import auth_bp
+from utils.auth import login_required
+from services.tarefas_service import (
+    listar_tarefas as listar_tarefas_service,
+    criar_tarefa as criar_tarefa_service,
+    editar_tarefa as editar_tarefa_service,
+    excluir_tarefa as excluir_tarefa_service,
+    concluir_tarefa as concluir_tarefa_service
+)
 
 app = Flask(__name__)
-
-ARQUIVO = "tarefas.json"
-
-
-def carregar_tarefas():
-    if not os.path.exists(ARQUIVO):
-        return []
-
-    with open(ARQUIVO, "r", encoding="utf-8") as f:
-        try:
-            return json.load(f)
-        except json.JSONDecodeError:
-            return []
-
-
-def salvar_tarefas(tarefas):
-    with open(ARQUIVO, "w", encoding="utf-8") as f:
-        json.dump(tarefas, f, indent=4, ensure_ascii=False)
+app.register_blueprint(auth_bp)
 
 
 @app.route("/")
@@ -29,74 +19,55 @@ def inicio():
 
 
 @app.route("/tarefas", methods=["GET"])
+@login_required
 def listar_tarefas():
-    tarefas = carregar_tarefas()
-    return jsonify(tarefas)
+    return jsonify(listar_tarefas_service())
 
 
 @app.route("/tarefas", methods=["POST"])
+@login_required
 def criar_tarefa():
-    tarefas = carregar_tarefas()
     dados = request.get_json()
 
     if not dados or "titulo" not in dados:
         return jsonify({"erro": "O campo 'titulo' é obrigatório"}), 400
 
-    nova_tarefa = {
-        "id": len(tarefas) + 1,
-        "titulo": dados["titulo"],
-        "descricao": dados.get("descricao", ""),
-        "prioridade": dados.get("prioridade", "baixa"),
-        "status": "pendente"
-    }
-
-    tarefas.append(nova_tarefa)
-    salvar_tarefas(tarefas)
-
+    nova_tarefa = criar_tarefa_service(dados)
     return jsonify(nova_tarefa), 201
 
 
 @app.route("/tarefas/<int:id>", methods=["PUT"])
+@login_required
 def editar_tarefa(id):
-    tarefas = carregar_tarefas()
     dados = request.get_json()
+    tarefa = editar_tarefa_service(id, dados)
 
-    for tarefa in tarefas:
-        if tarefa["id"] == id:
-            tarefa["titulo"] = dados.get("titulo", tarefa["titulo"])
-            tarefa["descricao"] = dados.get("descricao", tarefa["descricao"])
-            tarefa["prioridade"] = dados.get("prioridade", tarefa["prioridade"])
+    if not tarefa:
+        return jsonify({"erro": "Tarefa não encontrada"}), 404
 
-            salvar_tarefas(tarefas)
-            return jsonify(tarefa)
-
-    return jsonify({"erro": "Tarefa não encontrada"}), 404
+    return jsonify(tarefa)
 
 
 @app.route("/tarefas/<int:id>", methods=["DELETE"])
+@login_required
 def excluir_tarefa(id):
-    tarefas = carregar_tarefas()
+    sucesso = excluir_tarefa_service(id)
 
-    for tarefa in tarefas:
-        if tarefa["id"] == id:
-            tarefas.remove(tarefa)
-            salvar_tarefas(tarefas)
-            return jsonify({"mensagem": "Tarefa excluída com sucesso"})
+    if not sucesso:
+        return jsonify({"erro": "Tarefa não encontrada"}), 404
 
-    return jsonify({"erro": "Tarefa não encontrada"}), 404
+    return jsonify({"mensagem": "Tarefa excluída com sucesso"})
 
 
 @app.route("/tarefas/<int:id>/concluir", methods=["PATCH"])
+@login_required
 def concluir_tarefa(id):
-    tarefas = carregar_tarefas()
+    tarefa = concluir_tarefa_service(id)
 
-    for tarefa in tarefas:
-        if tarefa["id"] == id:
-            tarefa["status"] = "concluída"
-            salvar_tarefas(tarefas)
-            return jsonify(tarefa)
+    if not tarefa:
+        return jsonify({"erro": "Tarefa não encontrada"}), 404
 
-    return jsonify({"erro": "Tarefa não encontrada"}), 404
+    return jsonify(tarefa)
 
 
 if __name__ == "__main__":

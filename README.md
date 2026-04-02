@@ -1,41 +1,78 @@
-# 📌 API de Tarefas (Flask)
+# 🚀 API de Tarefas com Autenticação JWT
 
-API REST simples para gerenciamento de tarefas, desenvolvida com Python e Flask.
+API REST desenvolvida em Python utilizando Flask, com autenticação via JWT, organização em camadas (routes, services, utils) e persistência em JSON.
 
 ---
 
-## 🚀 Tecnologias utilizadas
+## 📌 Funcionalidades
 
-- Python 3.11
+- Cadastro de tarefas
+- Listagem de tarefas
+- Edição de tarefas
+- Exclusão de tarefas
+- Marcar tarefa como concluída
+- Sistema de autenticação com JWT
+- Proteção de rotas
+
+---
+
+## 🔐 Autenticação
+
+A API utiliza JSON Web Token (JWT) para proteger rotas.
+
+Fluxo:
+1. Login com usuário e senha
+2. Recebe token
+3. Usa token no header para acessar rotas protegidas
+
+---
+
+## 🛠️ Tecnologias utilizadas
+
+- Python 3
 - Flask
-- JSON (persistência de dados)
-- Git & GitHub
+- PyJWT
+- JSON (armazenamento de dados)
 
 ---
 
-## 📂 Estrutura do projeto
+## 📁 Estrutura do Projeto
 
 projeto-api-tarefas/
 │
 ├── app.py
-├── tarefas.json
-├── README.md
-└── venv/
-
-
-## ⚙️ Funcionalidades
-
-- ✅ Criar tarefa
-- 📋 Listar tarefas
-- ✏️ Editar tarefa
-- ❌ Deletar tarefa
+├── routes/
+│   ├── auth.py
+│   └── tarefas.py
+├── services/
+│   ├── auth_service.py
+│   └── tarefas_service.py
+├── utils/
+│   └── auth.py
+├── data/
+│   ├── users.json
+│   └── tarefas.json
+└── README.md
 
 ---
 
 ## ▶️ Como executar o projeto
 
-### 1. Clonar repositório
-
 ```bash
-git clone git@github.com:quinelatogq-bit/api-tarefas-flask.git
+# clonar repositório
+git clone https://github.com/seu-usuario/api-tarefas.git
+
+# entrar na pasta
 cd projeto-api-tarefas
+
+# criar ambiente virtual
+python3 -m venv venv
+
+# ativar ambiente
+source venv/bin/activate
+
+# instalar dependências
+pip install flask pyjwt
+
+# rodar aplicação
+python3 app.py
